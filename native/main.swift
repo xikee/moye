@@ -63,6 +63,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
     let supportURL = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("MoYe", isDirectory: true)
     var recoveryURL: URL { supportURL.appendingPathComponent("draft.json") }
     var isSmokeTest: Bool { ProcessInfo.processInfo.arguments.contains("--smoke-test") }
+    let appName = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "moye"
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.regular)
@@ -74,6 +75,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
         configuration.setURLSchemeHandler(resources, forURLScheme: "moye")
         configuration.userContentController.add(self, name: "native")
         if isSmokeTest {
+            configuration.websiteDataStore = .nonPersistent()
             configuration.userContentController.addUserScript(WKUserScript(source: "window.addEventListener('error', e => window.webkit.messageHandlers.native.postMessage({action:'error',message:e.message})); window.addEventListener('unhandledrejection', e => window.webkit.messageHandlers.native.postMessage({action:'error',message:String(e.reason)}));", injectionTime: .atDocumentStart, forMainFrameOnly: true))
         }
         webView = WKWebView(frame: .zero, configuration: configuration)
@@ -82,12 +84,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
         webView.allowsBackForwardNavigationGestures = false
         if #available(macOS 13.3, *) { webView.isInspectable = true }
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1200, height: 820), styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
-        window.title = "墨页"
+        window.title = appName
         window.minSize = NSSize(width: 760, height: 560)
         window.titlebarAppearsTransparent = true
-        window.backgroundColor = NSColor(calibratedRed: 0.988, green: 0.988, blue: 0.98, alpha: 1)
         window.delegate = self
         window.contentView = webView
+        applyTheme(NSApp.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua)
         window.setFrameAutosaveName("MoYeMainWindow")
         if !window.setFrameUsingName("MoYeMainWindow") { window.center() }
         window.isReleasedWhenClosed = false
@@ -128,16 +130,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
             if selector != nil { item.target = self }
             menu.addItem(item)
         }
-        let app = submenu("墨页")
-        add(app, "关于墨页", #selector(about))
+        let app = submenu(appName)
+        add(app, "关于 \(appName)", #selector(about))
         app.addItem(.separator())
         let services = NSMenuItem(title: "服务", action: nil, keyEquivalent: "")
         services.submenu = NSMenu(title: "服务"); app.addItem(services); NSApp.servicesMenu = services.submenu
         app.addItem(.separator())
-        let hide = NSMenuItem(title: "隐藏墨页", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h"); app.addItem(hide)
+        let hide = NSMenuItem(title: "隐藏 \(appName)", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h"); app.addItem(hide)
         let hideOthers = NSMenuItem(title: "隐藏其他", action: #selector(NSApplication.hideOtherApplications(_:)), keyEquivalent: "h"); hideOthers.keyEquivalentModifierMask = [.command, .option]; app.addItem(hideOthers)
         app.addItem(.separator())
-        app.addItem(NSMenuItem(title: "退出墨页", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
+        app.addItem(NSMenuItem(title: "退出 \(appName)", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
         let file = submenu("文件")
         add(file, "新建", #selector(newDocument), "n")
         add(file, "打开…", #selector(openDocument), "o")
@@ -196,7 +198,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
 
     func command(_ name: String) { call("command", [name]) }
     func state(_ status: String? = nil) {
-        window.title = "\(documentName) — 墨页"
+        window.title = "\(documentName) — \(appName)"
         window.isDocumentEdited = dirty
         window.representedURL = fileURL
         var data: [String: Any] = ["name": documentName, "dirty": dirty, "path": fileURL?.path ?? ""]
@@ -285,7 +287,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
 
     func applyTheme(_ dark: Bool) {
         window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
-        window.backgroundColor = dark ? NSColor(calibratedRed: 0.125, green: 0.141, blue: 0.122, alpha: 1) : NSColor(calibratedRed: 0.988, green: 0.988, blue: 0.98, alpha: 1)
+        // 和 Web 的 --paper 一致，避免原生标题栏和未加载区域露出不同底色。
+        window.backgroundColor = dark
+            ? NSColor(srgbRed: 38.0 / 255, green: 38.0 / 255, blue: 36.0 / 255, alpha: 1)
+            : NSColor(srgbRed: 250.0 / 255, green: 249.0 / 255, blue: 245.0 / 255, alpha: 1)
         webView.underPageBackgroundColor = window.backgroundColor
     }
 
@@ -563,7 +568,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
         let alert = NSAlert(); alert.alertStyle = .warning; alert.messageText = title; alert.informativeText = message; present(alert)
     }
     @objc func about() {
-        NSApp.orderFrontStandardAboutPanel(options: [.applicationName: "墨页 MoYe", .applicationVersion: "0.1.0", .version: "1", .credits: NSAttributedString(string: "让想法，自然成文。\n原生 macOS Markdown 编辑器\n编辑引擎：Milkdown / ProseMirror / CodeMirror")])
+        NSApp.orderFrontStandardAboutPanel(options: [.applicationName: appName, .applicationVersion: "0.1.0", .version: "1", .credits: NSAttributedString(string: "让想法，自然成文。\n原生 macOS Markdown 编辑器\n编辑引擎：Milkdown / ProseMirror / CodeMirror")])
     }
     @objc func closeWindow() { window.performClose(nil) }
     @objc func sourceMode() { command("source") }
@@ -595,6 +600,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
                 checks["editorReady"] = initial["editor"] as? Bool == true
                 checks["outline"] = initial["headings"] as? Int == 2
                 checks["loadPreservesMarkdown"] = (initial["markdown"] as? String == fixture) && !dirty
+                let webBranding = try await webView.evaluateJavaScript("document.querySelector('.brand > span').textContent === 'moye' && document.title.endsWith(' — moye')") as? Bool == true
+                checks["moyeBranding"] = webBranding && appName == "moye" && window.title.hasSuffix(" — moye")
+                checks["brandIconsLoaded"] = try await webView.evaluateJavaScript("Array.from(document.querySelectorAll('img.brand-mark, img.dialog-logo')).filter(img => img.complete && img.naturalWidth === 128).length === 2") as? Bool == true
+                let systemDark = NSApp.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+                let initialTheme = try await webView.evaluateJavaScript("document.documentElement.dataset.theme") as? String
+                checks["themeDefaultsToSystem"] = initialTheme == (systemDark ? "dark" : "light")
 
                 command("source")
                 try await Task.sleep(nanoseconds: 150_000_000)
@@ -636,14 +647,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
 
                 let welcomeText = try await webView.evaluateJavaScript("window.__moyeWelcome || ''") as? String ?? ""
                 if !welcomeText.isEmpty { load(welcomeText, url: nil, name: "开始书写.md") }
-                _ = try await webView.evaluateJavaScript("document.documentElement.dataset.theme = 'light'; document.querySelector('#editor-scroll').scrollTop = 0; document.activeElement.blur(); document.querySelector('#toast').style.display = 'none'; const style=document.createElement('style'); style.textContent='.ProseMirror{caret-color:transparent!important}.prosemirror-virtual-cursor{display:none!important}'; document.head.append(style); true")
+                _ = try await webView.evaluateJavaScript("if (document.documentElement.dataset.theme === 'dark') window.moye.command('theme'); document.querySelector('#editor-scroll').scrollTop = 0; document.activeElement.blur(); document.querySelector('#toast').style.display = 'none'; const style=document.createElement('style'); style.textContent='.ProseMirror{caret-color:transparent!important}.prosemirror-virtual-cursor{display:none!important}'; document.head.append(style); true")
                 try await Task.sleep(nanoseconds: 200_000_000)
+                checks["lightThemePalette"] = try await webView.evaluateJavaScript("getComputedStyle(document.querySelector('.workspace')).backgroundColor === 'rgb(250, 249, 245)' && getComputedStyle(document.querySelector('.sidebar')).backgroundColor === 'rgb(240, 238, 230)'") as? Bool == true
                 let image = try await webView.takeSnapshot(configuration: nil)
                 if let tiff = image.tiffRepresentation, let bitmap = NSBitmapImageRep(data: tiff), let png = bitmap.representation(using: .png, properties: [:]) {
                     try png.write(to: testDirectory.appendingPathComponent("preview-light.png"))
                 }
-                _ = try await webView.evaluateJavaScript("document.documentElement.dataset.theme = 'dark'")
+                _ = try await webView.evaluateJavaScript("window.moye.command('theme'); true")
                 try await Task.sleep(nanoseconds: 100_000_000)
+                checks["darkThemePalette"] = try await webView.evaluateJavaScript("getComputedStyle(document.querySelector('.workspace')).backgroundColor === 'rgb(38, 38, 36)' && getComputedStyle(document.querySelector('.sidebar')).backgroundColor === 'rgb(31, 30, 27)'") as? Bool == true
+                checks["themeChoicePersisted"] = try await webView.evaluateJavaScript("localStorage.getItem('moye-theme') === 'dark'") as? Bool == true
+                checks["nativeThemeSynced"] = window.appearance?.name == .darkAqua
                 let darkImage = try await webView.takeSnapshot(configuration: nil)
                 if let tiff = darkImage.tiffRepresentation, let bitmap = NSBitmapImageRep(data: tiff), let png = bitmap.representation(using: .png, properties: [:]) {
                     try png.write(to: testDirectory.appendingPathComponent("preview-dark.png"))

@@ -24,10 +24,10 @@ jobs:
       - run: npm run test:native
       - run: npm run build
       - name: Verify code signature
-        run: codesign --verify --deep --strict "build/墨页.app"
+        run: codesign --verify --deep --strict "build/moye.app"
       - name: Package Apple Silicon app
-        run: ditto -c -k --keepParent "build/墨页.app" "build/MoYe-macOS-arm64.zip"
+        run: ditto -c -k --keepParent "build/moye.app" "build/moye-macOS-arm64.zip"
       - uses: actions/upload-artifact@v4
         with:
-          name: MoYe-macOS-arm64
-          path: build/MoYe-macOS-arm64.zip
+          name: moye-macOS-arm64
+          path: build/moye-macOS-arm64.zip

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
-  <key>CFBundleName</key><string>墨页</string>
-  <key>CFBundleDisplayName</key><string>墨页</string>
+  <key>CFBundleName</key><string>moye</string>
+  <key>CFBundleDisplayName</key><string>moye</string>
   <key>CFBundleExecutable</key><string>MoYe</string>
   <key>CFBundleIdentifier</key><string>com.moye.editor</string>
   <key>CFBundleVersion</key><string>1</string>

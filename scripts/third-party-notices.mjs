@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const lock = JSON.parse(await readFile(join(root, 'package-lock.json'), 'utf8'));
-const sections = ['墨页 MoYe — Third-party notices\n\nThe following open-source components are included in this application.'];
+const sections = ['moye — Third-party notices\n\nThe following open-source components are included in this application.'];
 for (const [path, metadata] of Object.entries(lock.packages)) {
   if (!path || metadata.dev) continue;
   const location = join(root, path);

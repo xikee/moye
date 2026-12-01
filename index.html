@@ -4,12 +4,12 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="light dark" />
-    <title>墨页</title>
+    <title>moye</title>
   </head>
   <body>
     <div id="app">
       <aside class="sidebar" aria-label="文档侧边栏">
-        <div class="brand"><span class="brand-mark">墨</span><span>墨页<span class="brand-en">MOYE</span></span><button id="new-doc" class="icon-button" title="新建文档 ⌘N" aria-label="新建文档"><i data-lucide="square-pen"></i></button></div>
+        <div class="brand"><img class="brand-mark" src="./moye-mark.png" width="44" height="44" alt=""><span>moye</span><button id="new-doc" class="icon-button" title="新建文档 ⌘N" aria-label="新建文档"><i data-lucide="square-pen"></i></button></div>
         <button id="open-file" class="open-button"><i data-lucide="folder-open"></i><span>打开 Markdown 文件</span><kbd>⌘O</kbd></button>
         <div class="sidebar-tabs" role="tablist" aria-label="侧边栏内容"><button class="active" data-tab="outline" role="tab" aria-selected="true">文档大纲</button><button data-tab="files" role="tab" aria-selected="false">文件</button></div>
         <div id="outline-panel" class="sidebar-panel"><div class="section-label">本文目录 <span id="heading-count">0</span></div><nav id="outline" aria-label="文档大纲"></nav></div>
@@ -24,7 +24,7 @@
       </main>
     </div>
     <div id="more-menu" class="popup-menu" hidden><span class="menu-caption">文档</span><button data-action="new"><i data-lucide="file-plus-2"></i>新建文档<kbd>⌘N</kbd></button><button data-action="saveAs"><i data-lucide="files"></i>另存为…<kbd>⌘⇧S</kbd></button><div class="menu-separator"></div><span class="menu-caption">导出</span><button data-action="exportHTML"><i data-lucide="file-code-2"></i>导出 HTML</button><button data-action="exportPDF"><i data-lucide="file-down"></i>导出 PDF</button><div class="menu-separator"></div><button data-command="typewriter"><i data-lucide="text-cursor-input"></i>打字机模式<span id="typewriter-check"></span></button><button data-command="help"><i data-lucide="keyboard"></i>键盘快捷键</button></div>
-    <dialog id="help-dialog"><div class="dialog-head"><div class="dialog-logo">墨</div><div><h2>让想法，自然成文。</h2><p>墨页 · 你的本地 Markdown 书桌</p></div><button id="close-help" class="icon-button" aria-label="关闭"><i data-lucide="x"></i></button></div><div class="shortcuts"><span>新建文档</span><kbd>⌘ N</kbd><span>打开文件</span><kbd>⌘ O</kbd><span>保存 / 另存为</span><kbd>⌘ S / ⌘ ⇧ S</kbd><span>源码 / 即时渲染</span><kbd>⌘ /</kbd><span>查找</span><kbd>⌘ F</kbd><span>粗体 / 斜体 / 链接</span><kbd>⌘ B / I / K</kbd><span>显示 / 隐藏侧栏</span><kbd>⌘ ⇧ L</kbd><span>专注模式</span><kbd>⌘ ⇧ F</kbd><span>调整文字大小</span><kbd>⌘ + / − / 0</kbd></div><p class="dialog-tip">输入 <code># 空格</code> 创建标题，<code>&gt; 空格</code> 创建引用，<code>/</code> 打开插入菜单。<br>草稿自动暂存本机，按 ⌘S 将内容写入 Markdown 文件。</p></dialog>
+    <dialog id="help-dialog"><div class="dialog-head"><img class="dialog-logo" src="./moye-mark.png" width="48" height="48" alt=""><div><h2>让想法，自然成文。</h2><p>moye · 你的本地 Markdown 书桌</p></div><button id="close-help" class="icon-button" aria-label="关闭"><i data-lucide="x"></i></button></div><div class="shortcuts"><span>新建文档</span><kbd>⌘ N</kbd><span>打开文件</span><kbd>⌘ O</kbd><span>保存 / 另存为</span><kbd>⌘ S / ⌘ ⇧ S</kbd><span>源码 / 即时渲染</span><kbd>⌘ /</kbd><span>查找</span><kbd>⌘ F</kbd><span>粗体 / 斜体 / 链接</span><kbd>⌘ B / I / K</kbd><span>显示 / 隐藏侧栏</span><kbd>⌘ ⇧ L</kbd><span>专注模式</span><kbd>⌘ ⇧ F</kbd><span>调整文字大小</span><kbd>⌘ + / − / 0</kbd></div><p class="dialog-tip">输入 <code># 空格</code> 创建标题，<code>&gt; 空格</code> 创建引用，<code>/</code> 打开插入菜单。<br>草稿自动暂存本机，按 ⌘S 将内容写入 Markdown 文件。</p></dialog>
     <div id="toast" role="status"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>

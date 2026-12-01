@@ -1,14 +1,14 @@
-# 墨页 MoYe
+# moye
 
 一个借鉴 Typora 使用方式的 macOS Markdown 编辑器。原生 AppKit 窗口与菜单，WKWebView 内嵌 Milkdown 编辑器，运行时无需 Node.js、账户或服务器。
 
-![墨页浅色界面](docs/preview-light.png)
+![moye 浅色界面](docs/preview-light.png)
 
-![墨页深色界面](docs/preview-dark.png)
+![moye 深色界面](docs/preview-dark.png)
 
 ## 打开应用
 
-构建产物：`build/墨页.app`。双击即可启动，也可以把它拖入“应用程序”。当前构建适用于 Apple Silicon，要求 macOS 13 或更高版本。
+构建产物：`build/moye.app`。双击即可启动，也可以把它拖入“应用程序”。当前构建适用于 Apple Silicon，要求 macOS 13 或更高版本。
 
 ## 功能
 
@@ -17,7 +17,8 @@
 - 文档大纲、文件夹内 Markdown 文件列表、最近打开文件。
 - 原生打开、保存、另存为，UTF-8 编码，原子写入；检测磁盘上的外部修改。
 - 草稿自动暂存与重启恢复；切换文档、关闭和退出时提醒保存。
-- 文档查找、字数和阅读时间、明暗主题、专注模式、打字机模式、文字缩放。
+- 文档查找、字数和阅读时间、专注模式、打字机模式、文字缩放。
+- 默认使用暖色配色：浅色为米白，深色为暖炭灰，搭配陶土橙点缀。未手动选过时，启动时跟随系统的明暗设置；手动切换后记住选择。
 - 导出 HTML、分页 PDF，以及系统打印。
 - 支持从 Finder 的“打开方式”打开 `.md`、`.markdown` 和 `.mdown`。
 
@@ -49,7 +50,7 @@
 ```sh
 npm install
 npm run build
-open "build/墨页.app"
+open "build/moye.app"
 ```
 
 `npm run dev` 只预览 Web 编辑界面；原生文件读写、文件夹与菜单功能需要运行 `.app`。
@@ -57,12 +58,12 @@ open "build/墨页.app"
 ```sh
 npm test
 npm run test:native
-MOYE_SMOKE_RESULT="$PWD/build/smoke-result.json" "build/墨页.app/Contents/MacOS/MoYe" --smoke-test
+MOYE_SMOKE_RESULT="$PWD/build/smoke-result.json" "build/moye.app/Contents/MacOS/MoYe" --smoke-test
 ```
 
 集成检查在真实的 macOS WKWebView 中验证编辑器初始化、离线资源、大纲、原文保留、源码与正文编辑、模式切换、原生保存、HTML 导出及单页与多页 PDF。测试模式不读写用户草稿。
 
-源码结构：`native/` 负责窗口、文件、草稿和系统集成；`src/` 负责编辑交互；`scripts/` 负责生成应用与图标。仅实现单文档模型，避免不必要的同步和服务层。
+源码结构：`native/` 负责窗口、文件、草稿和系统集成；`src/` 负责编辑交互；`scripts/` 负责生成应用与图标。修改应用图标后，将构建生成的 `build/AppIcon.iconset/icon_128x128.png` 同步到 `public/moye-mark.png`，作为侧边栏和帮助窗口的标志。仅实现单文档模型，避免不必要的同步和服务层。
 
 [Typora 对比与定向重构依据](docs/TYPORA-ASSESSMENT.md)记录了 craft-anything 的实际检查结果、选型结论、改进范围及兼容性边界；[验证记录](docs/TESTING.md)列出当前自动检查覆盖。
 

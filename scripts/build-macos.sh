@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-APP="${MOYE_APP_OUTPUT:-$ROOT/build/墨页.app}"
+APP="${MOYE_APP_OUTPUT:-$ROOT/build/moye.app}"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/Web"
 cp "$ROOT/native/Info.plist" "$APP/Contents/Info.plist"
 /usr/bin/ditto "$ROOT/dist" "$APP/Contents/Resources/Web"

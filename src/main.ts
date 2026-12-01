@@ -45,6 +45,11 @@ const native = (action: string, data: Record<string, unknown> = {}) => {
   if (window.webkit) window.webkit.messageHandlers.native.postMessage({ action, ...data });
   else browserAction(action, data);
 };
+const savedTheme = localStorage.getItem('moye-theme');
+document.documentElement.dataset.theme = savedTheme === 'dark' || savedTheme === 'light'
+  ? savedTheme
+  : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+
 let currentMarkdown = welcome;
 let richMarkdown = welcome;
 let currentName = '开始书写.md';
@@ -251,7 +256,7 @@ function setDocumentState(payload: { name: string; dirty: boolean; path?: string
   $('document-name').title = currentPath || '尚未保存到文件';
   $('dirty-dot').hidden = !payload.dirty;
   $('save-status').textContent = payload.status || (payload.dirty ? '草稿已暂存' : currentPath ? '文件已保存' : '已就绪');
-  document.title = `${currentName} — 墨页`;
+  document.title = `${currentName} — moye`;
   if (previousPath !== currentPath) renderFiles();
 }
 
@@ -420,7 +425,7 @@ function exportHTML() {
   });
   const content = fragment.innerHTML;
   const title = currentName.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
-  return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="generator" content="墨页"><title>${title}</title><style>body{max-width:760px;margin:64px auto;padding:0 32px;font:17px/1.9 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;color:#2c302d}h1,h2,h3{line-height:1.4;margin-top:1.8em}h1{font-size:2em}a{color:#547663}blockquote{border-left:3px solid #8ca390;margin:24px 0;padding:4px 24px;background:#f5f7f4;color:#657067}pre{padding:22px;background:#f4f5f3;border-radius:8px;overflow:auto}code{font-family:Menlo,monospace;font-size:.85em}p code{background:#f0f2ee;padding:3px 5px;border-radius:4px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ddd;padding:10px 14px;text-align:left}th{background:#f5f6f3}img{max-width:100%}hr{border:0;border-top:1px solid #ddd;margin:36px 0}li{margin:5px 0}@media print{body{margin:0;max-width:none;font-size:11pt}pre,blockquote,tr{break-inside:avoid}h1,h2,h3{break-after:avoid}}</style></head><body>${content}</body></html>`;
+  return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="generator" content="moye"><title>${title}</title><style>body{max-width:760px;margin:64px auto;padding:0 32px;font:17px/1.9 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;color:#2c302d}h1,h2,h3{line-height:1.4;margin-top:1.8em}h1{font-size:2em}a{color:#547663}blockquote{border-left:3px solid #8ca390;margin:24px 0;padding:4px 24px;background:#f5f7f4;color:#657067}pre{padding:22px;background:#f4f5f3;border-radius:8px;overflow:auto}code{font-family:Menlo,monospace;font-size:.85em}p code{background:#f0f2ee;padding:3px 5px;border-radius:4px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ddd;padding:10px 14px;text-align:left}th{background:#f5f6f3}img{max-width:100%}hr{border:0;border-top:1px solid #ddd;margin:36px 0}li{margin:5px 0}@media print{body{margin:0;max-width:none;font-size:11pt}pre,blockquote,tr{break-inside:avoid}h1,h2,h3{break-after:avoid}}</style></head><body>${content}</body></html>`;
 }
 
 function browserAction(action: string, data: Record<string, unknown>) {
@@ -502,7 +507,6 @@ window.__moyeWelcome = welcome;
 async function start() {
   await crepe.create();
   source = new EditorView({ state: makeSourceState(welcome), parent: $('source-editor') });
-  document.documentElement.dataset.theme = localStorage.getItem('moye-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
   applyZoom(zoom);
   refreshDocument();
   suppressChanges = false;
