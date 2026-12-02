@@ -1,5 +1,52 @@
 import AppKit
 import WebKit
+import ImageIO
+import UniformTypeIdentifiers
+
+// 导出器只从源文档目录读取真实的图片，不通过网络获取或向页面回传文件内容。
+enum PortableHTML {
+    static func render(parts: [String], sources: [String], directory: URL?) throws -> String {
+        guard parts.count == sources.count + 1 else { throw CocoaError(.fileWriteUnknown) }
+        var result = parts[0], cache = [String: String]()
+        for (index, source) in sources.enumerated() {
+            if cache[source] == nil { cache[source] = imageAttribute(source, directory: directory) }
+            result += cache[source]! + parts[index + 1]
+        }
+        return result
+    }
+
+    private static func imageAttribute(_ source: String, directory: URL?) -> String {
+        let reference = source.prefix { $0 != "?" && $0 != "#" }
+        guard let base = directory?.resolvingSymlinksInPath().standardizedFileURL, base.isFileURL, base.path != "/",
+              let path = reference.removingPercentEncoding, !path.isEmpty,
+              !path.hasPrefix("/"), !path.contains("\\"),
+              path.rangeOfCharacter(from: .controlCharacters) == nil,
+              path.range(of: "^[A-Za-z][A-Za-z0-9+.-]*:", options: .regularExpression) == nil else { return "" }
+        var url = base
+        for component in path.split(separator: "/") where component != "." {
+            url = component == ".." ? url.deletingLastPathComponent() : url.appendingPathComponent(String(component)).resolvingSymlinksInPath()
+            guard url.standardizedFileURL.pathComponents.starts(with: base.pathComponents) else { return "" }
+        }
+        guard let fileType = UTType(filenameExtension: url.pathExtension), fileType.conforms(to: .image),
+              (try? url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true,
+              let data = try? Data(contentsOf: url) else { return "" }
+        let mime: String
+        if fileType == .svg {
+            // ImageIO 在部分系统上不识别 SVG；仅校验根元素，不解析任何外部实体。
+            guard let xml = try? XMLDocument(data: data, options: [.nodeLoadExternalEntitiesNever]),
+                  let root = xml.rootElement(), root.localName == "svg", root.uri == "http://www.w3.org/2000/svg" else { return "" }
+            mime = "image/svg+xml"
+        } else {
+            guard let image = CGImageSourceCreateWithData(data as CFData, nil), CGImageSourceGetCount(image) > 0,
+                  let identifier = CGImageSourceGetType(image), let type = UTType(identifier as String),
+                  type.conforms(to: .image), let detected = type.preferredMIMEType else { return "" }
+            mime = detected
+        }
+        let anchor = source.firstIndex(of: "#").flatMap { source[source.index(after: $0)...].removingPercentEncoding }?
+            .addingPercentEncoding(withAllowedCharacters: .alphanumerics)
+        return " src=\"data:\(mime);base64,\(data.base64EncodedString())\(anchor.map { "#" + $0 } ?? "")\""
+    }
+}
 
 // PDF 使用独立的静态排版视图，避免应用的滚动容器影响分页。
 final class PDFExporter: NSObject, WKNavigationDelegate {
@@ -31,7 +78,7 @@ final class PDFExporter: NSObject, WKNavigationDelegate {
         let metricsScript = """
         (() => {
           const height = Math.max(1, Math.ceil(document.body.getBoundingClientRect().bottom + 10));
-          const blocks = [...document.querySelectorAll('p,h1,h2,h3,h4,pre,blockquote,tr,img')].map(el => {
+          const blocks = [...document.querySelectorAll('p,h1,h2,h3,h4,pre,blockquote,tr,img,math[display="block"]')].map(el => {
             const rect = el.getBoundingClientRect(); return {top:rect.top,bottom:rect.bottom,height:rect.height};
           });
           const lines = [];
