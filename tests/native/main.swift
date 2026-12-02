@@ -67,4 +67,24 @@ check(DocumentCapacity.needsSaveWarning(content: large, savedContent: large, new
 try large.write(to: file, atomically: true, encoding: .utf8)
 let reopened = try String(contentsOf: file, encoding: .utf8)
 check(reopened == large && DiskBaseline.inspect(file, savedContent: large) == .unchanged, "超过旧打开上限的文档可完整保存并重新读取")
+let notes = directory.appendingPathComponent("notes")
+try FileManager.default.createDirectory(at: notes, withIntermediateDirectories: true)
+let sourceNote = directory.appendingPathComponent("index.md")
+let linkedNote = notes.appendingPathComponent("接口 设计.MD")
+try Data().write(to: linkedNote)
+if case .markdown(let url) = try LocalDocumentLink.resolve("notes/接口%20设计.MD", from: sourceNote) {
+    check(url == linkedNote.resolvingSymlinksInPath(), "子目录中的中文、空格和大写扩展名可解析")
+} else { fatalError("应识别为 Markdown") }
+let pdfFile = directory.appendingPathComponent("设计.pdf")
+try Data().write(to: pdfFile)
+if case .pdf(let url) = try LocalDocumentLink.resolve("./设计.pdf", from: sourceNote) {
+    check(url == pdfFile.resolvingSymlinksInPath(), "同目录 PDF 交给阅读器")
+} else { fatalError("应识别为 PDF") }
+let outsideLink = notes.appendingPathComponent("outside.md")
+try FileManager.default.createSymbolicLink(at: outsideLink, withDestinationURL: file)
+let nestedSource = notes.appendingPathComponent("index.md")
+for href in ["../document.md", "%2E%2E/document.md", "outside.md", file.path, file.absoluteString, "https://example.com/a.md", "不存在.md", "文件.zip", "接口%20设计.MD#标题", "接口%20设计.MD?x", "bad%zz.md"] {
+    check((try? LocalDocumentLink.resolve(href, from: nestedSource)) == nil, "拒绝无效或越界链接 \(href)")
+}
+check((try? LocalDocumentLink.resolve("./document.md", from: nil)) == nil, "未保存文档没有相对链接起点")
 print("原生文档安全测试：\(count) 项通过")

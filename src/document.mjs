@@ -1,22 +1,37 @@
-export function documentOutline(markdown) {
+// 与 Milkdown 的标题 ID 规则一致，重复名称及显式的 -1 后缀也各有目标。
+export function headingIds() {
+  const used = new Set();
+  const next = new Map();
+  return text => {
+    const base = text.trim().toLowerCase().replace(/\s+/g, '-') || 'section';
+    let suffix = next.get(base) ?? 0;
+    let id = base;
+    while (used.has(id)) id = `${base}-${++suffix}`;
+    next.set(base, suffix);
+    used.add(id);
+    return id;
+  };
+}
+
+function headingText(node) {
+  if (node.type === 'break') return ' ';
+  return node.value ?? node.alt ?? node.children?.map(headingText).join('') ?? '';
+}
+
+/** @param {import('unist').Node} tree */
+export function documentOutline(tree) {
+  const idFor = headingIds();
+  /** @type {{ id: string, text: string, level: number, line: number }[]} */
   const result = [];
-  let fence = null;
-  const lines = markdown.split('\n');
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-    const marker = line.match(/^ {0,3}(`{3,}|~{3,})/);
-    if (marker) {
-      if (!fence) fence = marker[1];
-      else if (marker[1][0] === fence[0] && marker[1].length >= fence.length) fence = null;
-      continue;
-    }
-    if (fence) continue;
-    const heading = line.match(/^ {0,3}(#{1,6})\s+(.+?)\s*#*\s*$/);
-    if (heading) result.push({ level: heading[1].length, text: heading[2].replace(/[*_`~]/g, ''), line: i + 1 });
-    else if (i > 0 && /^ {0,3}(?:=+|-+)\s*$/.test(line) && lines[i - 1].trim()) {
-      result.push({ level: line.trim()[0] === '=' ? 1 : 2, text: lines[i - 1].trim(), line: i });
+  function visit(node) {
+    if (node.type === 'heading') {
+      const text = headingText(node).trim().replace(/\s+/g, ' ');
+      result.push({ id: idFor(text), text, level: node.depth, line: node.position.start.line });
+    } else if (node.children) {
+      for (const child of node.children) visit(child);
     }
   }
+  visit(tree);
   return result;
 }
 
